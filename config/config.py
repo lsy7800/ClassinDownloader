@@ -46,3 +46,13 @@ COURSE_DATA_API = "https://dynamic.eeo.cn/saasajax/course.ajax.php"
 # 学校接口地址
 # =========================
 SCHOOL_DATA_API = "https://dynamic.eeo.cn/saasajax/school.ajax.php"
+
+# =========================
+# 下载任务清单 & 网络重试
+# =========================
+MANIFEST_FILE = DATA_DIR / "manifest.json"
+CONNECT_TIMEOUT = 10
+READ_TIMEOUT = 60
+MAX_RETRIES = 6          # 单次请求最多尝试次数（指数退避）
+MAX_ROUNDS = 3           # 下载失败后自动补下的轮数
+ROUND_INTERVAL = 30      # 每轮补下之间的等待秒数

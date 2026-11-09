@@ -1,0 +1,17 @@
+# 登录凭据（敏感）
+data/cookies.json
+
+# 运行时数据
+data/manifest.json
+data/manifest.tmp
+data/videos/
+*.part
+logs/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# macOS
+.DS_Store

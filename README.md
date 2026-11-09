@@ -34,7 +34,8 @@ ClassinDownloader/
 ├── src/
 │   ├── auth.py          # 登录认证模块
 │   ├── spider.py        # 课程信息爬取模块
-│   └── downloader.py    # 视频下载模块
+│   ├── downloader.py    # 视频下载模块（断点续传）
+│   └── manifest.py      # 下载任务清单
 ├── utils/
 │   ├── browser.py       # 浏览器管理
 │   ├── cookies.py       # Cookie 管理
@@ -89,6 +90,22 @@ python main.py
 6. 选择下载方式：按课程分类下载或全部下载到同一目录
 7. 批量下载所有课程视频
 
+### 5. 命令行参数与断点续传
+
+```bash
+python main.py --date 2025-03-09       # 下载单日课程
+python main.py --start 2025-03-01 --end 2025-03-15   # 下载多日课程
+python main.py --resume  # 只补下清单中未完成的视频
+python main.py --status  # 查看下载进度汇总（JSON）
+```
+
+- 所有视频任务记录在 `data/manifest.json`，状态为 `pending` / `done` / `failed` / `gone`（404，回放已不存在）。
+- 下载中途中断会保留 `.part` 文件，再次运行时自动断点续传；已完成的视频会跳过。
+- 网络错误会按指数退避自动重试，一轮结束后仍有失败项会自动再跑几轮（见 `MAX_ROUNDS`）。
+- 中断后再运行 `--resume`（或用相同日期重新运行），直到 `--status` 中 `pending` 与 `failed` 都为 0。
+- 文件名格式为 `课程名-上课时间-序号.mp4`，同名课程不会互相覆盖。
+- macOS 长时间下载建议防止休眠：`caffeinate -i python main.py --resume`
+
 ## ⚙️ 配置说明
 
 `config/config.py` 中的主要配置项：
@@ -101,6 +118,10 @@ python main.py
 | `COOKIE_FILE` | Cookie 存储路径 | `data/cookies.json` |
 | `PAGE_LOAD_TIMEOUT` | 页面加载超时时间 | 30s |
 | `DATE_FORMAT` | 日期格式 | `%Y-%m-%d` |
+| `MANIFEST_FILE` | 下载任务清单 | `data/manifest.json` |
+| `MAX_RETRIES` | 单次请求最多尝试次数 | 6 |
+| `MAX_ROUNDS` | 失败后自动补下轮数 | 3 |
+| `CONNECT_TIMEOUT` / `READ_TIMEOUT` | 连接 / 读取超时 | 10s / 60s |
 
 ## 📝 使用示例
 
