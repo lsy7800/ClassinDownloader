@@ -13,7 +13,7 @@ from utils.logger import logger
 from utils.date_validator import validate_date_format, validate_date_range
 from utils.retry import PermanentError
 from src.auth import LoginManager
-from src.spider import Spider
+from src.spider import Spider, AuthError
 from src.downloader import Downloader
 from src.manifest import Manifest, DONE, FAILED, GONE, PENDING
 
@@ -119,6 +119,8 @@ def collect_tasks(spider: Spider, manifest: Manifest, courses: list[dict]) -> li
         logger.info("课程: {} (courseId={}, classId={})", class_name, course["courseId"], class_id)
         try:
             url_list = spider.get_video(course["courseId"], class_id)
+        except AuthError:
+            raise
         except Exception as e:
             logger.error("获取视频地址失败: {} ({}), 错误: {}", class_name, class_id, e)
             collect_failures.append(f"{class_name} ({class_id}): {e}")
@@ -234,6 +236,8 @@ def main():
             collect_failures = collect_tasks(spider, manifest, courses)
 
         run_downloads(downloader, manifest)
+    except AuthError as e:
+        logger.error(str(e))
     except KeyboardInterrupt:
         logger.warning("用户中断，已下载的部分会保留，下次运行 --resume 可继续")
     except Exception as e:

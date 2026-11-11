@@ -4,10 +4,14 @@ import json
 import requests
 from utils.cookies import CookieManager
 from utils.logger import logger
-from utils.retry import network_retry
+from utils.retry import network_retry, PermanentError
 from config.config import COURSE_DATA_API, SCHOOL_DATA_API, DATE_FORMAT, CONNECT_TIMEOUT, READ_TIMEOUT
 
 PER_PAGE = 100
+
+
+class AuthError(PermanentError):
+    """登录失效 / 无权限，需要重新登录"""
 
 
 class Spider:
@@ -23,7 +27,16 @@ class Spider:
         result = self.session.post(api, data=data, params={"action": action},
             timeout=(CONNECT_TIMEOUT, READ_TIMEOUT))
         result.raise_for_status()
-        return json.loads(result.content.decode("utf-8-sig"))
+        content = json.loads(result.content.decode("utf-8-sig"))
+        error_info = content.get("error_info") or {}
+        # errno 1（个别接口为 0）表示成功，其余为接口错误
+        errno = error_info.get("errno", 1)
+        if errno not in (0, 1) and not content.get("data"):
+            message = f"接口 {action} 返回错误 errno={errno}: {error_info.get('error')}"
+            if errno in (101, 102):  # 101 未登录，102 无权限
+                raise AuthError(message + "，登录可能已失效，请删除 data/cookies.json 后重新运行")
+            raise PermanentError(message)
+        return content
 
     def get_video(self, course_id: int, class_id: int, page: int = 1, per_page: int = 100) -> list[str]:
         """根据id获取到视频地址数据，没有回放时返回空列表"""

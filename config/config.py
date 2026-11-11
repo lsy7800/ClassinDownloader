@@ -30,6 +30,7 @@ DOWNLOAD_DIR = DATA_DIR / "videos"
 CHROME_DRIVER_PATH = None  # 如果已加入 PATH，可保持 None
 PAGE_LOAD_TIMEOUT = 30
 IMPLICIT_WAIT = 10
+LOGIN_TIMEOUT = 120  # 提交登录后最长等待秒数（含手动验证码时间）
 
 
 # =========================
